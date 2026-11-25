@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "session-tracker session file, schema version 1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "id",
+    "project",
+    "is_repo",
+    "started_at",
+    "ended_at",
+    "last_checkpoint",
+    "active_seconds",
+    "intervals",
+    "lines_added",
+    "lines_removed",
+    "commits",
+    "carried"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[0-9]{8}-[0-9]{6}-[0-9]+$" },
+    "project": { "type": "string", "minLength": 1 },
+    "is_repo": { "type": "boolean" },
+    "started_at": { "type": "integer", "minimum": 0 },
+    "ended_at": { "type": ["integer", "null"], "minimum": 0 },
+    "last_checkpoint": { "type": "integer", "minimum": 0 },
+    "active_seconds": { "type": "integer", "minimum": 0 },
+    "intervals": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [{ "type": "integer" }, { "type": "integer" }],
+        "minItems": 2,
+        "maxItems": 2
+      }
+    },
+    "lines_added": { "type": ["integer", "null"], "minimum": 0 },
+    "lines_removed": { "type": ["integer", "null"], "minimum": 0 },
+    "commits": { "type": ["integer", "null"], "minimum": 0 },
+    "carried": {
+      "type": "object",
+      "required": ["added", "removed"],
+      "additionalProperties": false,
+      "properties": {
+        "added": { "type": "integer", "minimum": 0 },
+        "removed": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}
