@@ -8,11 +8,21 @@
 
 **Input**: User description: "A Neovim plugin that opens a session when Neovim opens and tracks the time spent coding, the lines written and the commits made. The data is kept locally and can be viewed with a command, per project and over time."
 
+## Clarifications
+
+### Session 2026-11-25
+
+- Q: Should lines added and removed count only tracked files, or also new files? → A: Tracked files only; new files count once they are added to the repository (staged or committed).
+- Q: How should commits be counted, given branch switches? → A: By time window, not by branch: commits authored by the configured git user since the session started, on any branch.
+- Q: If the branch is switched mid-session, how are lines counted? → A: The line baseline restarts at the switch; lines counted before the switch are kept and only later changes are added. Neovim windows in the same project, should project time add each window's active time or count each moment once? → A: Count each moment once; overlapping active time is merged in project and history totals, while each session keeps its own time. Scenarios & Testing *(mandatory)*
+- Q: How is active time defined? → A: Whenever the Neovim window is in focus (including inside tmux), stopped by a long idle limit (default 5 minutes) and resumed by any interaction.
+- Q: Where is the data stored? → A: In Neovim's standard data folder by default, with a setting to change the location.
+- Q: With several Neovim windows in the same project, should project time add each window's active time or count each moment once? → A: Count each moment once; overlapping active time is merged in project and history totals, while each session keeps its own time. Neovim windows in the same project, should project time add each window's active time or count each moment once? → A: Count each moment once; overlapping active time is merged in project and history totals, while each session keeps its own time. Scenarios & Testing *(mandatory)*
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Track active coding time automatically (Priority: P1)
 
-The user starts Neovim in a project as usual. A session begins on its own, with nothing to configure or start. Time is counted only while the user is really working in the editor: it stops after a period without activity and while Neovim is not the focused window, and it resumes as soon as the user is active again.
+The user starts Neovim in a project as usual. A session begins on its own, with nothing to configure or start. Time is counted whenever the Neovim window is in focus, including when it runs inside tmux (switching to another tmux pane, window or session counts as losing focus). A long period without any interaction also stops the count, so a forgotten window does not inflate the total, and the next interaction resumes it.
 
 **Why this priority**: Time is the core number of the product, and the automatic start is what makes it usable.
 
@@ -21,10 +31,11 @@ The user starts Neovim in a project as usual. A session begins on its own, with 
 **Acceptance Scenarios**:
 
 1. **Given** Neovim is opened in a project, **When** the user starts editing, **Then** a session for that project exists and its active time increases while the user is active.
-2. **Given** a running session, **When** the user does nothing for longer than the idle limit, **Then** counting stops, and the idle period (apart from the idle limit itself, see Assumptions) is not counted.
-3. **Given** a running session, **When** the Neovim window loses focus (the user switches to another application), **Then** counting pauses until focus returns.
-4. **Given** counting is paused, **When** the user types, moves the cursor or otherwise interacts again, **Then** counting resumes.
-5. **Given** the plugin is installed with no configuration, **When** Neovim opens, **Then** tracking works with the documented defaults.
+2. **Given** a running, focused session, **When** the user does nothing for longer than the idle limit, **Then** counting stops, and the idle period (apart from the idle limit itself, see Assumptions) is not counted.
+3. **Given** a running session, **When** the Neovim window loses focus (another application, or another tmux pane, window or session), **Then** counting pauses until focus returns.
+4. **Given** counting is paused by the idle limit, **When** the user types, moves the cursor or otherwise interacts again, **Then** counting resumes.
+5. **Given** Neovim is focused and the user is only reading or thinking for less than the idle limit, **When** time passes, **Then** that time is counted.
+6. **Given** the plugin is installed with no configuration, **When** Neovim opens, **Then** tracking works with the documented defaults.
 
 ---
 
@@ -75,8 +86,8 @@ For the project's repository, the summary shows how many lines were added and re
 1. **Given** a session in a repository, **When** the user adds and removes lines in tracked files, **Then** the summary shows the net result in added and removed lines compared with the state when the session began.
 2. **Given** a session in a repository, **When** the user makes commits (from Neovim or another terminal), **Then** the commit count increases by the number of commits made after the session began.
 3. **Given** a repository with uncommitted changes at session start, **When** the session begins, **Then** those earlier changes are not counted as this session's lines.
-4. **Given** a commit is made by someone else or pulled in, **When** the summary is shown, **Then** it counts only commits authored by the configured git user.
-5. **Given** the user switches branch during the session, **When** the summary is shown, **Then** counts stay consistent with the defined rules and the user is not shown negative numbers.
+4. **Given** a commit is made by someone else or pulled in, **When** the summary is shown, **Then** only commits authored by the configured git user are counted.
+5. **Given** the user switches branch during the session, **When** the summary is shown, **Then** the commit count is unchanged by the switch, the switch itself adds no lines, lines counted before the switch are kept, and no number is negative.
 
 ---
 
@@ -107,7 +118,7 @@ The user can ask for a history: totals for today and this week, broken down per 
 - Repository is very large: gathering lines and commits never blocks typing.
 - Detached HEAD, a repository with no commits, a git worktree, or a submodule: counts follow the defined rules or show unavailable.
 - Neovim is running a long-lived session across midnight: time is attributed to the days it was actually spent.
-- Several sessions for the same project at once: totals add up without double counting the same period of wall-clock time as two separate workdays (each instance's own active time is counted separately).
+- Several sessions for the same project at once: each session keeps its own active time, but project and history totals count each moment of wall-clock time once, so a project's time never exceeds the real time elapsed.
 
 ## Requirements *(mandatory)*
 
@@ -115,21 +126,21 @@ The user can ask for a history: totals for today and this week, broken down per 
 
 - **FR-001**: The system MUST start a session automatically when Neovim opens, with no user action.
 - **FR-002**: The system MUST end the session when Neovim exits and store its totals.
-- **FR-003**: The system MUST count active time only while the user has interacted with the editor within the idle limit and the Neovim window has focus.
-- **FR-004**: The system MUST stop counting after the idle limit passes without interaction and resume on the next interaction.
+- **FR-003**: The system MUST count active time whenever the Neovim window has focus, including inside tmux, except while the idle limit has been exceeded.
+- **FR-004**: The system MUST stop counting after the idle limit passes without interaction and resume on the next interaction. Any editing, cursor movement, mode change or command counts as interaction.
 - **FR-005**: The system MUST attribute each session to one project, the project in which Neovim was started (the version-control root if there is one, otherwise the working directory).
 - **FR-006**: The system MUST provide a command that shows the current session: project, start time, active time, lines added, lines removed and commits.
 - **FR-007**: The system MUST show any value it cannot determine as unavailable, never as zero.
-- **FR-008**: The system MUST count lines added and removed as the difference between the repository state when the session began and its current state, excluding changes that existed before the session began.
-- **FR-009**: The system MUST count commits made by the configured git user after the session began.
+- **FR-008**: The system MUST count lines added and removed as the difference between the repository state when the session began and its current state, excluding changes that existed before the session began. When the checked-out branch changes mid-session, the system MUST keep the lines already counted and restart the comparison point at the switch, so the switch itself adds no lines.
+- **FR-009**: The system MUST count commits as those authored by the configured git user in the project's repository with a commit time between the session start and now, on any branch. Branch switches, rebases and pulls MUST NOT change how commits are counted.
 - **FR-010**: The system MUST save progress periodically (a checkpoint) so that an abrupt end loses at most one checkpoint interval.
 - **FR-011**: The system MUST write data in a way that a crash during writing cannot corrupt earlier stored sessions.
 - **FR-012**: The system MUST support several Neovim instances at once without losing or mixing sessions.
 - **FR-013**: The system MUST set aside a damaged or unknown-version data file without overwriting it, start a fresh store, and tell the user once.
-- **FR-014**: The system MUST provide a command that shows history: totals for today and this week, per project, and a list of recent sessions.
+- **FR-014**: The system MUST provide a command that shows history: totals for today and this week, per project, and a list of recent sessions. Project totals MUST count overlapping active time from simultaneous sessions only once.
 - **FR-015**: The system MUST NOT block typing, startup or exit, and MUST report its own errors at most once instead of interrupting the user.
 - **FR-016**: The system MUST NOT send data over the network, and MUST NOT store file contents or typed text. File names are not stored either.
-- **FR-017**: The system MUST work with no configuration, and MUST let the user change at least the idle limit and the checkpoint interval.
+- **FR-017**: The system MUST work with no configuration, and MUST let the user change at least the idle limit, the checkpoint interval and the data location. By default data MUST be stored in Neovim's standard data folder, never inside a project.
 - **FR-018**: The system MUST work on macOS and Linux with the current stable Neovim release.
 - **FR-019**: The system MUST document its commands, defaults, the metric definitions and the data location.
 
@@ -138,7 +149,7 @@ The user can ask for a history: totals for today and this week, broken down per 
 - **Session**: One run of Neovim. Attributes: project, start time, end time (or "running"), active time, lines added, lines removed, commits (each possibly unavailable), and the time of its last checkpoint.
 - **Project**: The place a session is attributed to: a repository root or a working directory.
 - **Checkpoint**: A periodic save of a running session's totals.
-- **Settings**: The user's idle limit, checkpoint interval and history minimum, with defaults.
+- **Settings**: The user's idle limit, checkpoint interval, history minimum and data location, with defaults.
 - **Store**: The local record of all sessions, with a schema version.
 
 ## Success Criteria *(mandatory)*
@@ -158,11 +169,12 @@ The user can ask for a history: totals for today and this week, broken down per 
 
 - The user is a single developer tracking their own work on their own machine. Teams, sharing and syncing are out of scope.
 - A live on-screen timer, a statusline component, charts and exports are out of scope for the first version. A statusline value may be added later.
-- Defaults: idle limit 2 minutes, checkpoint every 1 minute, and history ignores sessions shorter than 1 minute. All three can be changed.
+- Defaults: idle limit 5 minutes, checkpoint every 1 minute, and history ignores sessions shorter than 1 minute. These and the data location can be changed.
+- Focus tracking inside tmux depends on the user's tmux forwarding focus events (`focus-events on`). This is documented as a requirement, and the user is told once if focus events appear unavailable.
 - When the idle limit passes, the idle limit itself is counted as active (the user was probably still reading), and everything after it is not.
 - A project is the version-control root of the directory Neovim was started in; outside a repository it is that directory.
-- Lines are measured from the repository's tracked changes, so untracked new files are counted only when they are known to the repository's index.
-- Commits are counted for the currently checked-out repository and the configured git user only.
+- Lines are measured from changes to files the repository already tracks. Brand-new files are not counted until they are added to the repository (staged or committed), and ignored files are never counted. This is documented as a known limitation.
+- Commits are counted by time window (authored by the configured git user, committed since the session started, on any branch), not by branch.
 - Windows is out of scope; macOS and Linux are the targets.
 - The plugin is delivered as its own installable Neovim plugin and the user's own configuration loads it.
 - Project principles (local-only, no slowdown, honest metrics, crash safety, test-first, simplicity) from the constitution apply.
