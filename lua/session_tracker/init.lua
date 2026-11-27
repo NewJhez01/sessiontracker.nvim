@@ -126,8 +126,46 @@ function M._refresh(cb)
   require("session_tracker.shell.refresh").run(S, cb)
 end
 
+local function period_bounds(now)
+  local t = os.date("*t", now)
+  local function midnight(offset)
+    return os.time({ year = t.year, month = t.month, day = t.day + offset, hour = 0 })
+  end
+  local since_monday = (t.wday + 5) % 7
+  return { midnight(0), midnight(1) }, { midnight(-since_monday), midnight(7 - since_monday) }
+end
+
 function M.history()
-  require("session_tracker.shell.notify").once("history", "history is not available yet")
+  M.setup(nil, true)
+  if not S.cfg then
+    return
+  end
+  local now = os.time()
+  local day, week = period_bounds(now)
+  -- A session that began the evening before the week may run into it.
+  local min_date = os.date("%Y%m%d", week[1] - 86400)
+  require("session_tracker.shell.store").list(S.cfg.data_dir, min_date, function(records)
+    local live = S.snapshot and S.snapshot(false)
+    if live then
+      for i = #records, 1, -1 do
+        if records[i].id == live.id then
+          table.remove(records, i)
+        end
+      end
+      records[#records + 1] = live
+    end
+    local h = require("session_tracker.core.aggregate").build(records, {
+      now = now,
+      day = day,
+      week = week,
+      min_session_seconds = S.cfg.min_session_seconds,
+      running_window = 2 * S.cfg.checkpoint_interval,
+    })
+    local text = require("session_tracker.core.format").history(h, function(t)
+      return os.date("%Y-%m-%d %H:%M", t)
+    end)
+    require("session_tracker.shell.ui").show(text, "History")
+  end)
 end
 
 return M

@@ -111,4 +111,75 @@ function M.read(data_dir, path)
   return rec
 end
 
+local function read_async(path, cb)
+  vim.uv.fs_open(path, "r", 438, function(e1, fd)
+    if e1 then
+      return cb(nil)
+    end
+    vim.uv.fs_fstat(fd, function(e2, stat)
+      if e2 then
+        vim.uv.fs_close(fd)
+        return cb(nil)
+      end
+      vim.uv.fs_read(fd, stat.size, 0, function(e3, data)
+        vim.uv.fs_close(fd)
+        cb(not e3 and data or nil)
+      end)
+    end)
+  end)
+end
+
+-- Reads every session file whose date prefix (YYYYMMDD in the name) is >= min_date, without
+-- blocking. cb(records) runs on the main loop. Damaged files are set aside, never modified.
+function M.list(data_dir, min_date, cb)
+  local dir = sessions_dir(data_dir)
+  vim.uv.fs_scandir(dir, function(err, handle)
+    if err or not handle then
+      return vim.schedule(function()
+        cb({})
+      end)
+    end
+    local paths = {}
+    while true do
+      local name = vim.uv.fs_scandir_next(handle)
+      if not name then
+        break
+      end
+      local date = name:match("^(%d%d%d%d%d%d%d%d)%-%d%d%d%d%d%d%-%d+%.json$")
+      if date and date >= min_date then
+        paths[#paths + 1] = dir .. "/" .. name
+      end
+    end
+    local records, i = {}, 0
+    local function nxt()
+      i = i + 1
+      if i > #paths then
+        return vim.schedule(function()
+          cb(records)
+        end)
+      end
+      local path = paths[i]
+      read_async(path, function(data)
+        if not data then
+          return nxt()
+        end
+        local ok, rec = pcall(vim.json.decode, data, { luanil = { object = true, array = true } })
+        local valid, reason = false, "invalid JSON"
+        if ok then
+          valid, reason = session.validate(rec)
+        end
+        if valid then
+          records[#records + 1] = rec
+        else
+          vim.schedule(function()
+            M.set_aside(data_dir, path, reason)
+          end)
+        end
+        nxt()
+      end)
+    end
+    nxt()
+  end)
+end
+
 return M

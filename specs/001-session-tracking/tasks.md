@@ -155,15 +155,15 @@ description: "Task list for Editor Session Tracking"
 
 ### Tests for User Story 5 (write first, confirm they FAIL)
 
-- [ ] T044 [P] [US5] Write failing tests in `tests/unit/aggregate_spec.lua`: day and week totals per project; overlapping intervals from simultaneous sessions counted once; a commit seen by two overlapping sessions counted once (via `Session file.commit_ids`); overlapping sessions of one project contribute the largest lines, not the sum, and overlap is transitive (A overlaps B, B overlaps C, A and C apart: one group); time across midnight split between the days; week starts Monday; sessions under `min_session_seconds` hidden from the list; running sessions marked; empty input yields the "no sessions yet" result; `nil` lines and commits stay `unavailable` in totals
-- [ ] T045 [P] [US5] Write failing tests for the history text in `tests/unit/format_spec.lua` per [contracts/user-interface.md](contracts/user-interface.md)
-- [ ] T046 [P] [US5] Write failing integration tests in `tests/integration/history_command_spec.lua`: `:SessionHistory` reads seeded files asynchronously, skips files by date prefix outside the week, handles damaged files (set aside), shows `No sessions yet` when empty
+- [X] T044 [P] [US5] Write failing tests in `tests/unit/aggregate_spec.lua`: day and week totals per project; overlapping intervals from simultaneous sessions counted once; a commit seen by two overlapping sessions counted once (via `Session file.commit_ids`); overlapping sessions of one project contribute the largest lines, not the sum, and overlap is transitive (A overlaps B, B overlaps C, A and C apart: one group); time across midnight split between the days; week starts Monday; sessions under `min_session_seconds` hidden from the list; running sessions marked; empty input yields the "no sessions yet" result; `nil` lines and commits stay `unavailable` in totals
+- [X] T045 [P] [US5] Write failing tests for the history text in `tests/unit/format_spec.lua` per [contracts/user-interface.md](contracts/user-interface.md)
+- [X] T046 [P] [US5] Write failing integration tests in `tests/integration/history_command_spec.lua`: `:SessionHistory` reads seeded files asynchronously, skips files by date prefix outside the week, handles damaged files (set aside), shows `No sessions yet` when empty
 
 ### Implementation for User Story 5
 
-- [ ] T047 [US5] Implement `core/aggregate.lua` (period boundaries passed in by the caller) to make T044 pass
-- [ ] T048 [P] [US5] Add the history text to `core/format.lua` to make T045 pass
-- [ ] T049 [US5] Add async listing of session files to `shell/store.lua` and the real `:SessionHistory` command in `plugin/session_tracker.lua` and `init.lua` to make T046 pass
+- [X] T047 [US5] Implement `core/aggregate.lua` (period boundaries passed in by the caller) to make T044 pass
+- [X] T048 [P] [US5] Add the history text to `core/format.lua` to make T045 pass
+- [X] T049 [US5] Add async listing of session files to `shell/store.lua` and the real `:SessionHistory` command in `plugin/session_tracker.lua` and `init.lua` to make T046 pass
 
 **Checkpoint**: all five stories work.
 

@@ -52,4 +52,46 @@ T["zero is shown as zero when it is known"] = function()
   eq(lines[5], "Commits  0")
 end
 
+T["history text follows the contract"] = function()
+  local out = format.history({
+    today = {
+      {
+        project = "my-project",
+        seconds = 3 * 3600 + 5 * 60,
+        lines_added = 510,
+        lines_removed = 120,
+        commits = 5,
+      },
+      { project = "dotfiles", seconds = 20 * 60 },
+    },
+    week = {
+      {
+        project = "my-project",
+        seconds = 12 * 3600 + 40 * 60,
+        lines_added = 2210,
+        lines_removed = 870,
+        commits = 21,
+      },
+    },
+    recent = {
+      { started_at = 1, project = "my-project", active_seconds = 6120, running = true },
+      { started_at = 2, project = "my-project", active_seconds = 7800, running = false },
+    },
+  }, function(t)
+    return "date" .. t
+  end)
+  eq(out[1], "Today")
+  eq(out[2], "  my-project  3h 05m  +510 / -120  5 commits")
+  eq(out[3], "  dotfiles  0h 20m  unavailable  unavailable")
+  eq(out[4], "This week")
+  eq(out[5], "  my-project  12h 40m  +2210 / -870  21 commits")
+  eq(out[6], "Recent sessions")
+  eq(out[7], "  date1  my-project  1h 42m  running")
+  eq(out[8], "  date2  my-project  2h 10m")
+end
+
+T["history with no sessions says so"] = function()
+  eq(format.history({ empty = true }), { "No sessions yet" })
+end
+
 return T
