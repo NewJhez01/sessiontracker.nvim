@@ -35,7 +35,7 @@ A Neovim plugin that starts a session at startup and records active time, lines 
 | Principle | Status | How the plan satisfies it |
 |-----------|--------|---------------------------|
 | I. Private and Local-Only | Pass | No network code. Stored fields are listed in the data model and exclude contents, names and remotes. Git calls are local and read-only. |
-| II. Never Slow Down the Editor | Pass | Event handlers only store a timestamp (R3). Startup defers all work with `vim.schedule` (R9). Git and file reads are async with timeouts. The only synchronous work is the final small write on exit, plus a bounded git refresh. |
+| II. Never Slow Down the Editor | Pass | Event handlers only store a timestamp (R3). Startup defers all work with `vim.schedule` (R9). Git and file reads are async with timeouts. The only synchronous work is one small final write on exit, using the values from the last checkpoint; no git call runs on exit. |
 | III. Honest, Defined Metrics | Pass | Metric definitions are in the spec and in the README. `null` is stored and `unavailable` is shown when unknown. Known limitations are documented (R5). |
 | IV. Crash-Safe Data | Pass | Periodic checkpoints, temp-file-and-rename writes, schema version, damaged files moved aside, one file per session for multi-instance safety (R2). |
 | V. Test-First, Pure Core | Pass | All rules live in `core/` with no `vim.*`; an automated check fails the build otherwise (R10). Tasks will put each failing test before its code. |

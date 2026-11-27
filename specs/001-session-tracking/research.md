@@ -31,7 +31,7 @@ Each entry: what was decided, why, and what else was considered.
 
 - **Decision**: at session start, record a **baseline tree**: copy the repository index to a temporary index, update tracked files into it (`git add -u`), and `git write-tree`. At each tick, build the same kind of **current tree** and compute `git diff-tree --numstat <baseline> <current>`. Lines are the sum of the added and removed columns (binary files are skipped).
 - **Rationale**: it ignores everything that existed before the session (spec FR-008) and never touches the user's real index or working tree. Tracked files only matches the clarified rule; files staged as new are already in the index copy, so they count.
-- **Cost note**: `write-tree` may add unreferenced tree/blob objects to the repository's object store; git's normal garbage collection removes them. This is documented.
+- **Cost note**: the temporary index lives in `stdpath("cache")` (never inside the repository), is created per refresh and deleted afterwards, and stale ones are removed at startup. `write-tree` may add unreferenced tree/blob objects to the repository's object store; git's normal garbage collection removes them. This is the one write the plugin makes to a repository, and the README documents it.
 - **Branch switch**: each checkpoint (and `FocusGained`) reads the current branch. When it changes, the lines measured at the last checkpoint are added to a carried-over total and the baseline is rebuilt, so the switch adds nothing (FR-008). Lines typed after the last checkpoint and before the switch can be missed (at most one checkpoint interval of edits); this is a documented limitation.
 - **Frequency**: the git calls run on the checkpoint timer (60 s) and on `:SessionStats`, not every 5 s, and always asynchronously.
 - **Alternatives**: `git diff <start_commit>` (counts pre-existing uncommitted work, breaks on commits and switches); counting edits in Neovim buffers (counts formatter and paste noise, misses external changes; spec requires repository-based numbers); `git stash create` (fails on a clean tree).
@@ -50,13 +50,13 @@ Each entry: what was decided, why, and what else was considered.
 
 ## R8. Merging overlapping time across sessions
 
-- **Decision**: each session file stores its active time as a list of `[start, end]` epoch intervals (merged when the gap is under 10 s). Project totals for a day or week clip intervals to the period, take their union across all sessions of that project, and sum the result. The pure core owns this logic.
+- **Decision**: each session file stores its active time as a list of `[start, end]` epoch intervals (merged only when they touch or overlap, so the total always equals the counted ticks and nothing is rounded up). Project totals for a day or week clip intervals to the period, take their union across all sessions of that project, and sum the result. The pure core owns this logic.
 - **Rationale**: this is the only way to count each moment once (clarification) and to attribute time across midnight correctly. A day of work is a few hundred intervals at most.
 - **Alternatives**: store only a total (cannot merge or split across days).
 
 ## R9. Startup cost
 
-- **Decision**: `plugin/session_tracker.lua` only registers two user commands and one `VimEnter` autocmd that calls `vim.schedule`. The `require` of the real modules, git probing, timers and file reads happen after the UI is drawn.
+- **Decision**: `plugin/session_tracker.lua` only registers two user commands and one `VimEnter` autocmd that calls `vim.schedule` (or, if `vim.v.vim_did_enter` is already `1` because a plugin manager loaded the plugin late, schedules the start immediately). The `require` of the real modules, git probing, timers and file reads happen after the UI is drawn.
 - **Rationale**: Principle II, under 5 ms measured with `--startuptime`. A small benchmark script is part of the quickstart.
 
 ## R10. Linting and formatting

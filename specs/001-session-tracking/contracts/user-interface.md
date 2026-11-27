@@ -76,14 +76,14 @@ Each of these is shown at most once per Neovim run, at `WARN` level, through `vi
 
 ## External commands used
 
-All read-only with respect to the working tree and the real index, always asynchronous, with a timeout.
+All leave the working tree and the real index untouched (`git write-tree` can add unreferenced objects to the repository, which git removes later), always asynchronous, with a timeout.
 
 | Purpose | Command |
 |---------|---------|
 | Project root | `git rev-parse --show-toplevel` |
 | Current branch | `git rev-parse --abbrev-ref HEAD` |
 | Author | `git config user.email` |
-| Build a tree of tracked files | a temporary index, `git add -u`, `git write-tree` |
+| Build a tree of tracked files | a temporary index (in `stdpath("cache")`, deleted after use), `git add -u`, `git write-tree` |
 | Count lines | `git diff-tree --numstat <baseline> <current>` |
 | Count commits | `git log --branches --author=<email> --since=<epoch> --format=%H` |
 | tmux check | `tmux show-options -gv focus-events` (only when `$TMUX` is set) |
