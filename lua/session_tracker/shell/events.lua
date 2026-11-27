@@ -38,7 +38,7 @@ local function check_tmux()
   )
 end
 
-function M.checkpoint(S, ended)
+function M.checkpoint(S, ended, skip_refresh)
   local ok, err = pcall(function()
     local rec = S.snapshot(ended)
     if ended then
@@ -49,6 +49,11 @@ function M.checkpoint(S, ended)
   end)
   if not ok then
     report(err)
+  end
+  if not ended and not skip_refresh and S.meta.is_repo then
+    require("session_tracker.shell.refresh").run(S, function()
+      M.checkpoint(S, false, true)
+    end)
   end
 end
 
@@ -66,6 +71,9 @@ function M.start(S, tick_ms)
   local function gained()
     S.tracker.last_activity = hr() / 1e9
     tracker.set_focus(S.tracker, true, os.time(), hr() / 1e9)
+    vim.schedule(function()
+      require("session_tracker.shell.refresh").on_focus(S)
+    end)
   end
 
   local group = vim.api.nvim_create_augroup("SessionTracker", { clear = true })

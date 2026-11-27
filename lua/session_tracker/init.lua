@@ -67,6 +67,9 @@ local function start()
       S.meta.project = root
       S.meta.is_repo = true
     end
+    if root then
+      require("session_tracker.shell.git").cleanup_stale()
+    end
     events.checkpoint(S, false)
   end)
 end
@@ -109,7 +112,18 @@ function M.stats()
   if not S.snapshot then
     return
   end
-  require("session_tracker.shell.ui").show(stats_lines(), "Session")
+  local ui = require("session_tracker.shell.ui")
+  ui.show(stats_lines(), "Session")
+  require("session_tracker.shell.refresh").run(S, function()
+    if ui.is_open() then
+      ui.update(stats_lines())
+    end
+  end)
+end
+
+-- Test hook: runs a git refresh and calls cb when it is done.
+function M._refresh(cb)
+  require("session_tracker.shell.refresh").run(S, cb)
 end
 
 function M.history()

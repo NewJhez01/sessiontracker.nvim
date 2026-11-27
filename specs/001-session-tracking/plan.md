@@ -80,6 +80,7 @@ lua/session_tracker/
 └── shell/                       # IMPURE: Neovim, git, disk
     ├── events.lua               # autocmds and the tick timer
     ├── git.lua                  # async git CLI (project, branch, tree, diff, commits)
+    ├── refresh.lua              # coalesced git refresh: lines baseline, branch carry, commits
     ├── store.lua                # atomic write, read, set-aside of damaged files
     ├── notify.lua               # report-once messages
     └── ui.lua                   # read-only floating window
