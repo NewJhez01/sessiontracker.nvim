@@ -19,15 +19,16 @@ One file per session: `<data_dir>/sessions/YYYYMMDD-HHMMSS-<pid>.json`. The full
 | `intervals` | array of `[start, end]` | Active periods, used for merging and day splitting. |
 | `lines_added` | integer or null | Lines added, carried-over plus current. |
 | `lines_removed` | integer or null | Lines removed, carried-over plus current. |
-| `commits` | integer or null | Commits in the time window. |
+| `commits` | integer or null | Number of commits in the time window (equals the length of `commit_ids`). |
+| `commit_ids` | array of strings or null | Full hashes of the counted commits, used only to de-duplicate project totals. `null` when `commits` is `null`. |
 | `carried` | object | `{added, removed}` kept across branch switches. Lines already counted before the last baseline rebuild. |
 
-Not stored: file contents, file names, typed text, remote URLs, branch names (FR-016).
+Not stored: file contents, file names, typed text, remote URLs, branch names (FR-016). Commit hashes are stored, and nothing else about a commit.
 
 ## Derived values (computed, not stored)
 
 - **Session status**: `ended` (has `ended_at`), `running` (no `ended_at`, checkpoint younger than 2 checkpoint intervals), `ended abruptly` (otherwise; shown ended at `last_checkpoint`).
-- **Project day/week totals**: union of `intervals` of all sessions with the same `project`, clipped to the day or week, then summed. Lines and commits are summed per session by the session's start day (a session is not split across days for lines and commits).
+- **Project day/week totals**: union of `intervals` of all sessions with the same `project`, clipped to the day or week, then summed. Lines and commits are attributed to the session's start day (a session is not split across days for lines and commits). Commits are de-duplicated across sessions by `commit_ids`. Sessions of the same project whose `intervals` overlap form a group; the group's lines are the largest `lines_added` and the largest `lines_removed` among its members.
 - **Week**: calendar week starting Monday, in local time. Period boundaries are passed into the pure core by the shell so the core never reads the clock or time zone.
 
 ## In-memory state (running session)

@@ -12,7 +12,7 @@
     "last_checkpoint",
     "active_seconds",
     "intervals",
-    "lines_added",
+    "commit_ids",
     "lines_removed",
     "commits",
     "carried"
@@ -39,6 +39,10 @@
     "lines_added": { "type": ["integer", "null"], "minimum": 0 },
     "lines_removed": { "type": ["integer", "null"], "minimum": 0 },
     "commits": { "type": ["integer", "null"], "minimum": 0 },
+    "commit_ids": {
+      "type": ["array", "null"],
+      "items": { "type": "string", "pattern": "^[0-9a-f]{40,64}$" }
+    },
     "carried": {
       "type": "object",
       "required": ["added", "removed"],

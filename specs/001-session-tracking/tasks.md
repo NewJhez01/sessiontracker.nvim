@@ -134,14 +134,14 @@ description: "Task list for Editor Session Tracking"
 
 - [ ] T037 [P] [US4] Write failing tests in `tests/unit/lines_spec.lua`: parse `git diff-tree --numstat` output including binary files (`-`), sum added and removed, carry-over when the baseline is rebuilt, never negative (`data-model.md` `Session file.carried`, `Session file.lines_added`, `Session file.lines_removed`)
 - [ ] T038 [P] [US4] Write failing integration tests in `tests/integration/lines_spec.lua` using `tests/helpers/git_repo.lua`: tracked edits counted; changes that existed before the session excluded; a staged new file counted and an untracked file not; formatter-style whole-file rewrite counted as real change; branch switch keeps earlier lines and adds none; the user's real index and working tree are byte-identical before and after
-- [ ] T039 [P] [US4] Write failing integration tests in `tests/integration/commits_spec.lua`: commits by the configured author counted from any local branch since the start time; commits by others and commits before the start excluded; branch switch and rebase do not change the count; empty `user.email`, a repository with no commits and a detached HEAD give `unavailable` or the correct count (FR-009)
+- [ ] T039 [P] [US4] Write failing integration tests in `tests/integration/commits_spec.lua`: commits by the configured author counted from any local branch since the start time; commits by others and commits before the start excluded; branch switch and rebase do not change the count; the session stores the counted hashes; empty `user.email`, a repository with no commits and a detached HEAD give `unavailable` or the correct count (FR-009)
 - [ ] T040 [P] [US4] Write failing integration test in `tests/integration/nonblocking_spec.lua` using a fake slow `git` on `PATH` (sleeps 3 s): typing and `:SessionStats` stay responsive, and the numbers arrive when git finishes (FR-015, SC-004)
 
 ### Implementation for User Story 4
 
 - [ ] T041 [US4] Implement `core/lines.lua` to make T037 pass
 - [ ] T042 [US4] Extend `shell/git.lua` with baseline and current tree building through a temporary index, `diff-tree --numstat`, current branch, `user.email` and `git log --branches` commit counting, all async with timeouts (research R5 and R6); make T038 and T039 pass
-- [ ] T043 [US4] Run the git refresh on each checkpoint and on `FocusGained` and `:SessionStats`, detect branch changes, rebuild the baseline, store `Session file.lines_added`, `Session file.lines_removed`, `Session file.commits` and `Session file.carried`; make T040 pass
+- [ ] T043 [US4] Run the git refresh on each checkpoint and on `FocusGained` and `:SessionStats`, detect branch changes, rebuild the baseline, store `Session file.lines_added`, `Session file.lines_removed`, `Session file.commits`, `Session file.commit_ids` (hashes only), `Session file.carried`; make T040 pass
 
 **Checkpoint**: User Stories 1 to 4 work independently.
 
@@ -155,7 +155,7 @@ description: "Task list for Editor Session Tracking"
 
 ### Tests for User Story 5 (write first, confirm they FAIL)
 
-- [ ] T044 [P] [US5] Write failing tests in `tests/unit/aggregate_spec.lua`: day and week totals per project; overlapping intervals from simultaneous sessions counted once; time across midnight split between the days; week starts Monday; sessions under `min_session_seconds` hidden from the list; running sessions marked; empty input yields the "no sessions yet" result; `nil` lines and commits stay `unavailable` in totals
+- [ ] T044 [P] [US5] Write failing tests in `tests/unit/aggregate_spec.lua`: day and week totals per project; overlapping intervals from simultaneous sessions counted once; a commit seen by two overlapping sessions counted once (via `Session file.commit_ids`); overlapping sessions of one project contribute the largest lines, not the sum; time across midnight split between the days; week starts Monday; sessions under `min_session_seconds` hidden from the list; running sessions marked; empty input yields the "no sessions yet" result; `nil` lines and commits stay `unavailable` in totals
 - [ ] T045 [P] [US5] Write failing tests for the history text in `tests/unit/format_spec.lua` per [contracts/user-interface.md](contracts/user-interface.md)
 - [ ] T046 [P] [US5] Write failing integration tests in `tests/integration/history_command_spec.lua`: `:SessionHistory` reads seeded files asynchronously, skips files by date prefix outside the week, handles damaged files (set aside), shows `No sessions yet` when empty
 

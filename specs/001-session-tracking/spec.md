@@ -14,10 +14,15 @@
 
 - Q: Should lines added and removed count only tracked files, or also new files? → A: Tracked files only; new files count once they are added to the repository (staged or committed).
 - Q: How should commits be counted, given branch switches? → A: By time window, not by branch: commits authored by the configured git user since the session started, on any branch.
-- Q: If the branch is switched mid-session, how are lines counted? → A: The line baseline restarts at the switch; lines counted before the switch are kept and only later changes are added. Neovim windows in the same project, should project time add each window's active time or count each moment once? → A: Count each moment once; overlapping active time is merged in project and history totals, while each session keeps its own time. Scenarios & Testing *(mandatory)*
+- Q: If the branch is switched mid-session, how are lines counted? → A: The line baseline restarts at the switch; lines counted before the switch are kept and only later changes are added.
 - Q: How is active time defined? → A: Whenever the Neovim window is in focus (including inside tmux), stopped by a long idle limit (default 5 minutes) and resumed by any interaction.
 - Q: Where is the data stored? → A: In Neovim's standard data folder by default, with a setting to change the location.
-- Q: With several Neovim windows in the same project, should project time add each window's active time or count each moment once? → A: Count each moment once; overlapping active time is merged in project and history totals, while each session keeps its own time. Neovim windows in the same project, should project time add each window's active time or count each moment once? → A: Count each moment once; overlapping active time is merged in project and history totals, while each session keeps its own time. Scenarios & Testing *(mandatory)*
+- Q: With several Neovim windows in the same project, should project time add each window's active time or count each moment once? → A: Count each moment once; overlapping active time is merged in project and history totals, while each session keeps its own time.
+
+### Session 2026-11-27
+
+- Q: When two windows are open in the same project at once, should a commit or changed line count once or once per window in project totals? → A: Once. Sessions store the hashes of their counted commits (no names or contents), and project totals de-duplicate commits. For lines, sessions of the same project whose active periods overlap form a group, and the group contributes the largest line counts of its members instead of the sum. Each session still shows its own numbers.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Track active coding time automatically (Priority: P1)
@@ -137,9 +142,9 @@ The user can ask for a history: totals for today and this week, broken down per 
 - **FR-011**: The system MUST write data in a way that a crash during writing cannot corrupt earlier stored sessions.
 - **FR-012**: The system MUST support several Neovim instances at once without losing or mixing sessions.
 - **FR-013**: The system MUST set aside a damaged or unknown-version data file without overwriting it, start a fresh store, and tell the user once.
-- **FR-014**: The system MUST provide a command that shows history: totals for today and this week, per project, and a list of recent sessions. Project totals MUST count overlapping active time from simultaneous sessions only once.
+- **FR-014**: The system MUST provide a command that shows history: totals for today and this week, per project, and a list of recent sessions. Project totals MUST count overlapping active time from simultaneous sessions only once, MUST count each commit once even if several sessions saw it, and MUST NOT add the lines of sessions in the same project whose active periods overlap (the largest member counts).
 - **FR-015**: The system MUST NOT block typing, startup or exit, and MUST report its own errors at most once instead of interrupting the user.
-- **FR-016**: The system MUST NOT send data over the network, and MUST NOT store file contents or typed text. File names are not stored either.
+- **FR-016**: The system MUST NOT send data over the network, and MUST NOT store file contents or typed text. File names are not stored either. The only repository-derived identifiers stored are commit hashes of the user's own counted commits.
 - **FR-017**: The system MUST work with no configuration, and MUST let the user change at least the idle limit, the checkpoint interval and the data location. By default data MUST be stored in Neovim's standard data folder, never inside a project.
 - **FR-018**: The system MUST work on macOS and Linux with the current stable Neovim release.
 - **FR-019**: The system MUST document its commands, defaults, the metric definitions and the data location.
@@ -157,7 +162,7 @@ The user can ask for a history: totals for today and this week, broken down per 
 ### Measurable Outcomes
 
 - **SC-001**: After installing the plugin with no configuration, the user sees a correct session summary within 1 minute of first opening Neovim, without any setup steps.
-- **SC-002**: Active time shown is within 5% of a stopwatch measurement of the user's real active time over a 30-minute test containing idle periods and focus changes.
+- **SC-002**: Active time shown is within 5% of a stopwatch that runs only while the window is focused and the user has interacted within the idle limit, over a 30-minute test containing idle periods and focus changes (the test uses a short idle limit).
 - **SC-003**: After an abrupt kill, at most one checkpoint interval (default 1 minute) of activity is missing, and 100% of earlier sessions remain intact.
 - **SC-004**: Neovim's startup time increases by less than 5 ms with the plugin enabled, and users cannot perceive any typing delay.
 - **SC-005**: Lines added, lines removed and commits shown match the repository's own counts for the same period in all test cases.
@@ -169,6 +174,8 @@ The user can ask for a history: totals for today and this week, broken down per 
 
 - The user is a single developer tracking their own work on their own machine. Teams, sharing and syncing are out of scope.
 - A live on-screen timer, a statusline component, charts and exports are out of scope for the first version. A statusline value may be added later.
+- Definitions used in totals: "this week" is the calendar week starting Monday in local time; lines and commits of a session are attributed to the day it started, while time is split across days; durations are shown rounded down to the minute and are never rounded up.
+- Lines are the net difference against the session baseline. Changes made by formatters, auto-save or paste count when they change the file's content, and are not excluded; changes that are undone before the next measurement do not count.
 - Defaults: idle limit 5 minutes, checkpoint every 1 minute, and history ignores sessions shorter than 1 minute. These and the data location can be changed.
 - Focus tracking inside tmux depends on the user's tmux forwarding focus events (`focus-events on`). This is documented as a requirement, and the user is told once if focus events appear unavailable.
 - When the idle limit passes, the idle limit itself is counted as active (the user was probably still reading), and everything after it is not.
