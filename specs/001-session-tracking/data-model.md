@@ -28,7 +28,7 @@ Not stored: file contents, file names, typed text, remote URLs, branch names (FR
 ## Derived values (computed, not stored)
 
 - **Session status**: `ended` (has `ended_at`), `running` (no `ended_at`, checkpoint younger than 2 checkpoint intervals), `ended abruptly` (otherwise; shown ended at `last_checkpoint`).
-- **Project day/week totals**: union of `intervals` of all sessions with the same `project`, clipped to the day or week, then summed. Lines and commits are attributed to the session's start day (a session is not split across days for lines and commits). Commits are de-duplicated across sessions by `commit_ids`. Sessions of the same project whose `intervals` overlap form a group; the group's lines are the largest `lines_added` and the largest `lines_removed` among its members.
+- **Project day/week totals**: union of `intervals` of all sessions with the same `project`, clipped to the day or week, then summed. Lines and commits are attributed to the session's start day (a session is not split across days for lines and commits). Commits are de-duplicated across sessions by `commit_ids`. Sessions of the same project whose `intervals` overlap form a group (overlap is transitive: groups are connected components); the group's lines are the largest `lines_added` and the largest `lines_removed` among its members.
 - **Week**: calendar week starting Monday, in local time. Period boundaries are passed into the pure core by the shell so the core never reads the clock or time zone.
 
 ## In-memory state (running session)
