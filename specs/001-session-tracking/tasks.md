@@ -174,8 +174,8 @@ description: "Task list for Editor Session Tracking"
 - [X] T050 [P] Write `README.md`: install (lazy.nvim, local path), commands, options and defaults, metric definitions (active time, lines, commits), data location and format, tmux `focus-events on`, known limitations (research R5), privacy statement (FR-019, FR-016)
 - [X] T051 [P] Write `scripts/startup-bench.sh` and make `make bench` fail if the added startup time is 5 ms or more (SC-004, FR-015)
 - [X] T052 [P] Add `tests/unit/privacy_spec.lua`: a session record contains only the fields of `data-model.md` Session file and none of file contents, names or remotes; and a static check that no source file references network facilities (`vim.net`, `curl`, `wget`, sockets) (SC-007, FR-016)
-- [ ] T053 Run every step of [quickstart.md](quickstart.md) by hand, including `kill -9`, two instances and tmux, and check SC-008 (find today's and this week's totals within 10 seconds); fix anything that does not match
-- [ ] T054 Add `.github/workflows/ci.yml` running `make bootstrap lint test` on Linux and macOS (FR-018), run `make lint test bench` locally, fix remaining warnings, and tag `v0.1.0`
+- [X] T053 Run every step of [quickstart.md](quickstart.md) by hand, including `kill -9`, two instances and tmux, and check SC-008 (find today's and this week's totals within 10 seconds); fix anything that does not match
+- [X] T054 Add `.github/workflows/ci.yml` running `make bootstrap lint test` on Linux and macOS (FR-018), run `make lint test bench` locally, fix remaining warnings, and tag `v0.1.0`
 
 ---
 
