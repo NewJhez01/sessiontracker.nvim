@@ -13,6 +13,7 @@
     "active_seconds",
     "intervals",
     "commit_ids",
+    "lines_added",
     "lines_removed",
     "commits",
     "carried"
