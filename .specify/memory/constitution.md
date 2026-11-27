@@ -4,9 +4,11 @@
 
 ### I. Private and Local-Only
 All session data stays on the user's machine. The plugin MUST NOT make network requests, send
-telemetry, or run remote code. Data is stored only under Neovim's data directory
-(`stdpath("data")`). It MUST NOT record file contents, typed text or file names beyond what a
-feature in the spec explicitly needs (for example the project name).
+telemetry, or run remote code. By default data is stored under Neovim's data directory
+(`stdpath("data")`); the user MAY choose another location through a setting, and data MUST NOT
+be stored inside a project. It MUST NOT record file contents, typed text or file names beyond
+what a feature in the spec explicitly needs (for example the project name or the hashes of the
+user's own counted commits).
 *Rationale*: The data describes how and when someone works; it is personal.
 
 ### II. Never Slow Down the Editor
@@ -46,7 +48,7 @@ or newer; the plan MUST state any other supported version.
 
 ## Technical Constraints
 
-- Language: Lua, loaded through `require("session-tracker")` with a `setup(opts)` function and
+- Language: Lua, loaded through `require("session_tracker")` with a `setup(opts)` function and
   sensible defaults, installable with lazy.nvim from a local path or a Git URL.
 - Platforms: macOS and Linux. Windows is out of scope for v1.
 - Git is read through the `git` command line. A missing `git` or a non-repository directory MUST
@@ -74,4 +76,4 @@ principle, MINOR for adding a principle or materially expanding guidance, PATCH 
 clarifications. Compliance is checked in `/speckit-plan` (Constitution Check) and
 `/speckit-analyze`.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-25 | **Last Amended**: 2026-11-25
+**Version**: 1.1.0 | **Ratified**: 2026-11-25 | **Last Amended**: 2026-11-27
